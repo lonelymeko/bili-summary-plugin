@@ -1,0 +1,17 @@
+{
+  "name": "bili-summary-plugin",
+  "version": "1.0.0",
+  "description": "One-click Bilibili AI video summary plugin (Tampermonkey Userscript + Chrome/Edge MV3 Extension) with customizable API Key, subtitle/danmaku/DASH audio extraction, and optional local faster-whisper bridge.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "author": "lonelymeko",
+  "homepage": "https://github.com/lonelymeko/bili-summary-plugin",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lonelymeko/bili-summary-plugin.git"
+  },
+  "license": "MIT"
+}

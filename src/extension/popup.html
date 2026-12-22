@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B站视频 AI 总结设置</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      width: 320px;
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      color: #18191c;
+      background: #ffffff;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e3e5e7;
+    }
+    .logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #fb7299 0%, #00aeec 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .title { font-weight: 650; font-size: 14px; }
+    .field { margin-bottom: 10px; }
+    label { display: block; font-size: 11.5px; color: #61666d; margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #d5d8dc;
+      border-radius: 6px;
+      font-size: 12.5px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: #00aeec; }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 7px;
+      padding: 8px 12px;
+      background: #fb7299;
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn:hover { filter: brightness(0.95); }
+    .msg {
+      margin-top: 8px;
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      display: none;
+    }
+    .msg.ok { display: block; background: #e8f8ef; color: #1f9d55; }
+    .tip {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #9499a0;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">AI</div>
+    <div class="title">B站视频 AI 总结 · 快捷设置</div>
+  </div>
+
+  <div class="field">
+    <label for="provider">服务商预设</label>
+    <select id="provider">
+      <option value="deepseek">DeepSeek</option>
+      <option value="openai">OpenAI</option>
+      <option value="siliconflow">硅基流动 SiliconFlow</option>
+      <option value="gemini">Google Gemini</option>
+      <option value="anthropic">Anthropic Claude</option>
+      <option value="openrouter">OpenRouter</option>
+      <option value="ollama">本地 Ollama</option>
+      <option value="custom">自定义 OpenAI 兼容</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="baseUrl">Base URL</label>
+    <input id="baseUrl" type="text" placeholder="https://api.deepseek.com/v1" />
+  </div>
+
+  <div class="field">
+    <label for="apiKey">API Key</label>
+    <input id="apiKey" type="password" placeholder="sk-..." />
+  </div>
+
+  <div class="field">
+    <label for="model">模型名称（Model）</label>
+    <input id="model" type="text" placeholder="deepseek-chat" />
+  </div>
+
+  <div class="field">
+    <label for="asrMode">无字幕时音频转写（ASR）</label>
+    <select id="asrMode">
+      <option value="off">关闭（仅用弹幕）</option>
+      <option value="cloud">云端 ASR（默认 DeepSeek / Whisper / SenseVoice）</option>
+      <option value="local">本地 ASR 桥接（faster-whisper）</option>
+    </select>
+  </div>
+
+  <button id="save" class="btn">保存配置</button>
+  <div id="msg" class="msg"></div>
+
+  <div class="tip">
+    打开任意 B 站视频页面，右侧弹幕列表上方会出现总结卡片；更多设置（ASR 地址、提示词、导出）可在卡片内点 ⚙ 调整。
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
