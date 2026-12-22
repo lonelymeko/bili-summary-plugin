@@ -456,25 +456,43 @@ test('userscript mounts cleanly into Bilibili sidebar and registers menus', asyn
   const body = makeEl('body');
   const docEl = makeEl('html');
   const menus = [];
+  const loadListeners = [];
+  let ssrPending = true;
+  let playerHydrated = false;
 
   const mockDocument = {
     body,
     documentElement: docEl,
+    readyState: 'interactive',
     createElement: (tag) => makeEl(tag),
     getElementById: (id) => rightInner.children.find((c) => c.id === id) || null,
-    querySelector: (sel) => (sel.includes('.right-container-inner') ? rightInner : null),
+    querySelector: (sel) => {
+      if (sel === '[data-server-rendered]') return ssrPending ? {} : null;
+      if (sel.includes('.bpx-player-ctrl-btn')) return playerHydrated ? {} : null;
+      if (sel.includes('.right-container-inner')) return rightInner;
+      return null;
+    },
   };
 
   const sandbox = {
     console,
     document: mockDocument,
-    window: { addEventListener() {}, player: null },
+    window: {
+      addEventListener(event, fn) {
+        if (event === 'load') loadListeners.push(fn);
+      },
+      player: null,
+    },
     location: { href: 'https://www.bilibili.com/video/BV1cj8c6jE7f/', pathname: '/video/BV1cj8c6jE7f/' },
     history: { pushState() {}, replaceState() {} },
     getComputedStyle: () => ({ backgroundColor: 'rgba(0, 0, 0, 0)' }),
     MutationObserver: class { observe() {} disconnect() {} },
     setInterval: () => 0,
-    setTimeout: (fn) => { fn(); return 0; },
+    setTimeout: (fn) => {
+      // Trigger immediately only for short settle/poll timers, not the 6000ms load safety cap
+      fn();
+      return 0;
+    },
     URL,
     TextEncoder,
     TextDecoder,
@@ -487,11 +505,33 @@ test('userscript mounts cleanly into Bilibili sidebar and registers menus', asyn
     GM_registerMenuCommand: (label) => menus.push(label),
   };
 
+  // Override setTimeout so the 6s safety timeout doesn't fire prematurely before SSR completes
+  const pendingTimers = [];
+  sandbox.setTimeout = (fn, ms = 0) => {
+    if (ms >= 5000) {
+      pendingTimers.push(fn);
+      return pendingTimers.length;
+    }
+    return setTimeout(fn, 0);
+  };
+
   vm.runInNewContext(usText, sandbox, { filename: 'bili-ai-summary.user.js' });
-  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setTimeout(r, 20));
+
+  // Before hydration finishes, MUST NOT mutate .right-container-inner
+  assert.equal(rightInner.children.length, 1, 'Must wait for SSR hydration before inserting into sidebar');
+  assert.equal(rightInner.children[0], danmakuBox);
+  assert.deepEqual(menus, ['一键总结当前 B站视频', '打开 B站总结设置（API Key）']);
+
+  // Now simulate Vue SSR hydration completing
+  mockDocument.readyState = 'complete';
+  ssrPending = false;
+  playerHydrated = true;
+  for (const fn of loadListeners) fn();
+  await new Promise((r) => setTimeout(r, 40));
 
   const host = rightInner.children[0];
-  assert.equal(host.id, 'bili-ai-summary-host', 'Card must mount right before #danmukuBox');
+  assert.equal(host.id, 'bili-ai-summary-host', 'Card must mount right before #danmukuBox after hydration');
   assert.equal(rightInner.children[1], danmakuBox);
   assert.equal(host.classList.contains('dark'), false, 'Transparent body must not trigger dark mode');
   assert.ok(host.shadowRoot.children[0].textContent.includes('--bs-accent'), 'Shadow DOM must contain injected CSS');
@@ -499,5 +539,4 @@ test('userscript mounts cleanly into Bilibili sidebar and registers menus', asyn
   assert.match(rootHtml, /B站总结/);
   assert.match(rootHtml, /一键总结/);
   assert.match(rootHtml, /继续向 AI 提问/);
-  assert.deepEqual(menus, ['一键总结当前 B站视频', '打开 B站总结设置（API Key）']);
 });

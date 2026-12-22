@@ -29,7 +29,7 @@ const CORE_FILES = [
 const USERSCRIPT_HEADER = `// ==UserScript==
 // @name         B站视频 AI 一键总结
 // @namespace    https://github.com/lonelymeko/bili-summary-plugin
-// @version      1.0.5
+// @version      1.0.6
 // @description  一键总结 B 站视频（官方/AI字幕 → 弹幕热点 → DeepSeek 并发云端/本地 ASR 音频转写），开头锐评 + 视频 AI 聊天窗口 + 自定义模型 API Key。
 // @author       lonelymeko
 // @license      MIT

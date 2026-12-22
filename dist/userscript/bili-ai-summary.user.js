@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         B站视频 AI 一键总结
 // @namespace    https://github.com/lonelymeko/bili-summary-plugin
-// @version      1.0.5
+// @version      1.0.6
 // @description  一键总结 B 站视频（官方/AI字幕 → 弹幕热点 → DeepSeek 并发云端/本地 ASR 音频转写），开头锐评 + 视频 AI 聊天窗口 + 自定义模型 API Key。
 // @author       lonelymeko
 // @license      MIT
@@ -2115,6 +2115,8 @@ function createSummaryApp(adapter, cssText) {
   let lastUrl = location.href;
   let config = null;
   let cache = {};
+  let hydrationReady = false;
+  let hydrationPromise = null;
 
   const state = {
     view: 'summary', // summary | transcript | settings
@@ -3142,7 +3144,54 @@ function createSummaryApp(adapter, cssText) {
     }
   }
 
+  /**
+   * Wait until Bilibili's Vue 2 SSR hydration finishes before inserting any node
+   * into .right-container-inner. Inserting early shifts sibling indices during
+   * hydrate() and crashes Vue ($scopedSlots / toLowerCase), leaving recommendations
+   * and comments stuck as skeleton placeholders.
+   */
+  function waitForBilibiliHydration() {
+    if (hydrationReady) return Promise.resolve();
+    if (hydrationPromise) return hydrationPromise;
+
+    hydrationPromise = (async () => {
+      if (document.readyState !== 'complete') {
+        await new Promise((resolve) => {
+          const onLoad = () => resolve();
+          window.addEventListener('load', onLoad, { once: true });
+          // Safety cap in case load is stalled by a slow third-party ad/image
+          setTimeout(onLoad, 6000);
+        });
+      }
+
+      const start = Date.now();
+      const maxWaitMs = 5000;
+      while (Date.now() - start < maxWaitMs) {
+        const ssrPending = Boolean(document.querySelector('[data-server-rendered]'));
+        const hasRightContainer = Boolean(document.querySelector('.right-container-inner, .right-container'));
+        const hydratedSignal =
+          !hasRightContainer ||
+          Boolean(
+            document.querySelector(
+              '.bpx-player-ctrl-btn, #danmukuBox .bui-collapse-header, .bpx-player-video-wrap video'
+            )
+          );
+        if (!ssrPending && hydratedSignal) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+
+      // Extra settle delay for lazy sub-components inside .right-container-inner
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      hydrationReady = true;
+    })();
+
+    return hydrationPromise;
+  }
+
   function onUrlMaybeChanged() {
+    if (!hydrationReady) return;
     const current = location.href;
     if (current === lastUrl) return;
     lastUrl = current;
@@ -3193,10 +3242,10 @@ function createSummaryApp(adapter, cssText) {
 
     let remountTimer = null;
     const observer = new MutationObserver(() => {
-      if (remountTimer) return;
+      if (!hydrationReady || remountTimer) return;
       remountTimer = setTimeout(() => {
         remountTimer = null;
-        if (!parsePageContext(location.href)) return;
+        if (!hydrationReady || !parsePageContext(location.href)) return;
         const needRemount = !hostEl || !hostEl.isConnected;
         const hasSidebar = Boolean(findSidebarAnchor());
         if (needRemount || (hasSidebar && mountMode === 'floating')) {
@@ -3215,10 +3264,6 @@ function createSummaryApp(adapter, cssText) {
       if (state.ctx) {
         loadCachedForCurrent(state.mode);
       }
-      if (ensureHostMounted()) {
-        render();
-      }
-      installSpaWatchers();
 
       if (typeof adapter.onConfigChanged === 'function') {
         adapter.onConfigChanged((newCfg) => {
@@ -3229,19 +3274,27 @@ function createSummaryApp(adapter, cssText) {
 
       if (typeof adapter.registerMenus === 'function') {
         adapter.registerMenus({
-          openSettings: () => {
+          openSettings: async () => {
+            await waitForBilibiliHydration();
             state.collapsed = false;
             state.view = 'settings';
             ensureHostMounted();
             render();
           },
-          triggerSummary: () => {
+          triggerSummary: async () => {
+            await waitForBilibiliHydration();
             state.collapsed = false;
             ensureHostMounted();
             runSummarize();
           },
         });
       }
+
+      await waitForBilibiliHydration();
+      if (parsePageContext(location.href) && ensureHostMounted()) {
+        render();
+      }
+      installSpaWatchers();
     },
   };
 }
