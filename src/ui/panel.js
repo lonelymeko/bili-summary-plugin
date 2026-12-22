@@ -510,7 +510,7 @@ export function createSummaryApp(adapter, cssText) {
           </div>
           <div class="bs-field">
             <label class="bs-label">模型名称（Model）</label>
-            <input class="bs-input" data-setting="model" value="${escapeHtml(config.model)}" placeholder="deepseek-chat">
+            <input class="bs-input" data-setting="model" value="${escapeHtml(config.model)}" placeholder="deepseek-v4-flash">
           </div>
           <div class="bs-field">
             <label class="bs-label">最大输出 Token（0 = 自动不限制）</label>

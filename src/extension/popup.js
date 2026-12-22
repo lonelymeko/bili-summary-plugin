@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'bili_ai_summary_config_v1';
 
 const PRESETS = {
-  deepseek: { protocol: 'openai', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  deepseek: { protocol: 'openai', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-v4-flash' },
   openai: { protocol: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
   siliconflow: { protocol: 'openai', baseUrl: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-72B-Instruct' },
   gemini: { protocol: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash' },
@@ -22,7 +22,7 @@ chrome.storage.local.get([STORAGE_KEY], (res) => {
     protocol: 'openai',
     baseUrl: 'https://api.deepseek.com/v1',
     apiKey: '',
-    model: 'deepseek-chat',
+    model: 'deepseek-v4-flash',
     asrMode: 'cloud',
   };
   el('provider').value = currentConfig.provider || 'deepseek';

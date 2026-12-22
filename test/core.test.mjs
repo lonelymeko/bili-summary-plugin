@@ -259,6 +259,7 @@ test('transcribeViaDeepSeekAsr runs chunks concurrently and preserves chronologi
 
 test('config merge defaults to DeepSeek Cloud ASR and migrates legacy off state', () => {
   const fresh = mergeConfig({});
+  assert.equal(fresh.model, 'deepseek-v4-flash');
   assert.equal(fresh.asrMode, 'cloud');
   assert.equal(fresh.asrPreset, 'deepseek');
   assert.equal(fresh.asrProtocol, 'deepseek');

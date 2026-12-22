@@ -117,7 +117,7 @@ const PROVIDER_PRESETS = {
     label: 'DeepSeek',
     protocol: 'openai',
     baseUrl: 'https://api.deepseek.com/v1',
-    model: 'deepseek-chat',
+    model: 'deepseek-v4-flash',
     keyPlaceholder: 'sk-...',
   },
   openai: {
@@ -227,7 +227,7 @@ const DEFAULT_CONFIG = {
   protocol: 'openai',
   baseUrl: 'https://api.deepseek.com/v1',
   apiKey: '',
-  model: 'deepseek-chat',
+  model: 'deepseek-v4-flash',
   temperature: 0.3,
   maxTokens: 0,
   maxTokensUserSet: false,
@@ -2483,7 +2483,7 @@ function createSummaryApp(adapter, cssText) {
           </div>
           <div class="bs-field">
             <label class="bs-label">模型名称（Model）</label>
-            <input class="bs-input" data-setting="model" value="${escapeHtml(config.model)}" placeholder="deepseek-chat">
+            <input class="bs-input" data-setting="model" value="${escapeHtml(config.model)}" placeholder="deepseek-v4-flash">
           </div>
           <div class="bs-field">
             <label class="bs-label">最大输出 Token（0 = 自动不限制）</label>

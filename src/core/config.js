@@ -12,7 +12,7 @@ export const PROVIDER_PRESETS = {
     label: 'DeepSeek',
     protocol: 'openai',
     baseUrl: 'https://api.deepseek.com/v1',
-    model: 'deepseek-chat',
+    model: 'deepseek-v4-flash',
     keyPlaceholder: 'sk-...',
   },
   openai: {
@@ -122,7 +122,7 @@ export const DEFAULT_CONFIG = {
   protocol: 'openai',
   baseUrl: 'https://api.deepseek.com/v1',
   apiKey: '',
-  model: 'deepseek-chat',
+  model: 'deepseek-v4-flash',
   temperature: 0.3,
   maxTokens: 0,
   maxTokensUserSet: false,

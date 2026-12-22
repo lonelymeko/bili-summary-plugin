@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         B站视频 AI 一键总结
 // @namespace    https://github.com/lonelymeko/bili-summary-plugin
-// @version      1.0.4
+// @version      1.0.5
 // @description  一键总结 B 站视频（官方/AI字幕 → 弹幕热点 → DeepSeek 并发云端/本地 ASR 音频转写），开头锐评 + 视频 AI 聊天窗口 + 自定义模型 API Key。
 // @author       lonelymeko
 // @license      MIT
@@ -154,7 +154,7 @@ const PROVIDER_PRESETS = {
     label: 'DeepSeek',
     protocol: 'openai',
     baseUrl: 'https://api.deepseek.com/v1',
-    model: 'deepseek-chat',
+    model: 'deepseek-v4-flash',
     keyPlaceholder: 'sk-...',
   },
   openai: {
@@ -264,7 +264,7 @@ const DEFAULT_CONFIG = {
   protocol: 'openai',
   baseUrl: 'https://api.deepseek.com/v1',
   apiKey: '',
-  model: 'deepseek-chat',
+  model: 'deepseek-v4-flash',
   temperature: 0.3,
   maxTokens: 0,
   maxTokensUserSet: false,
@@ -2520,7 +2520,7 @@ function createSummaryApp(adapter, cssText) {
           </div>
           <div class="bs-field">
             <label class="bs-label">模型名称（Model）</label>
-            <input class="bs-input" data-setting="model" value="${escapeHtml(config.model)}" placeholder="deepseek-chat">
+            <input class="bs-input" data-setting="model" value="${escapeHtml(config.model)}" placeholder="deepseek-v4-flash">
           </div>
           <div class="bs-field">
             <label class="bs-label">最大输出 Token（0 = 自动不限制）</label>

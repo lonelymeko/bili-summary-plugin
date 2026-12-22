@@ -45,7 +45,7 @@
 
 点击卡片右上角 **⚙ 设置**，内置预设：
 
-- **DeepSeek**（`https://api.deepseek.com/v1`，默认 `deepseek-chat`）
+- **DeepSeek**（`https://api.deepseek.com/v1`，默认 `deepseek-v4-flash`）
 - **OpenAI**（`gpt-4o-mini` 等）
 - **硅基流动 SiliconFlow**（`Qwen/Qwen2.5-72B-Instruct` 等）
 - **Google Gemini**（原生 SSE 流式协议，自动过滤 `thought` 内部思考分片）
