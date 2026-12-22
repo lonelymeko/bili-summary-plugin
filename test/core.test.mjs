@@ -169,11 +169,20 @@ test('normalizeAsrResponse parses verbose_json and plain text', () => {
 });
 
 test('renderMarkdown escapes HTML XSS and converts timestamps to buttons', () => {
-  const html = renderMarkdown('## 标题\n- 要点 [01:25] <script>alert(1)</script>\n- 长视频 [1:02:03] **加粗**');
+  const html = renderMarkdown(
+    '## 标题\n- 要点 [01:25] <script>alert(1)</script>\n- 长视频 [1:02:03] **加粗**\n- 反引号 `[00:37]` 与 `00:45`\n- 范围 [00:00-00:30] 与 `[01:00]-[01:30]` 与 `02:00-02:30`\n- 代码 `foo_bar()`'
+  );
   assert.doesNotMatch(html, /<script>/);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.match(html, /<button type="button" class="bs-ts" data-sec="85"[^>]*>01:25<\/button>/);
   assert.match(html, /<button type="button" class="bs-ts" data-sec="3723"[^>]*>1:02:03<\/button>/);
+  assert.match(html, /<button type="button" class="bs-ts" data-sec="37"[^>]*>00:37<\/button>/);
+  assert.doesNotMatch(html, /<code>\[00:37\]<\/code>/);
+  assert.match(html, /<button type="button" class="bs-ts" data-sec="45"[^>]*>00:45<\/button>/);
+  assert.match(html, /<button type="button" class="bs-ts" data-sec="0"[^>]*>00:00<\/button>-<button type="button" class="bs-ts" data-sec="30"[^>]*>00:30<\/button>/);
+  assert.match(html, /<button type="button" class="bs-ts" data-sec="60"[^>]*>01:00<\/button>-<button type="button" class="bs-ts" data-sec="90"[^>]*>01:30<\/button>/);
+  assert.match(html, /<button type="button" class="bs-ts" data-sec="120"[^>]*>02:00<\/button>-<button type="button" class="bs-ts" data-sec="150"[^>]*>02:30<\/button>/);
+  assert.match(html, /<code>foo_bar\(\)<\/code>/);
   assert.match(html, /<strong>加粗<\/strong>/);
   assert.equal(parseTimestampToSeconds('02:30'), 150);
 });

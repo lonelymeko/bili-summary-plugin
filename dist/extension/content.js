@@ -1420,8 +1420,8 @@ const SHARP_VERDICT_BLOCK = [
   '必须先用客观犀利、不和稀泥的口吻，直给以下 4 项判定（每项 1-2 句，严禁脱离字幕/弹幕胡编）：',
   '- **情绪输出**：判断是不是纯情绪输出 / 贩卖焦虑 / 标题党，还是有理有据的理性分析。',
   '- **内容价值**：判断是不是毫无内容价值的水视频，直给结论（如「干货较足，值得看 / 水分偏大，看总结即可 / 纯水，建议跳过」）并说明理由。',
-  '- **关键节点**：明确说明有无核心干货或转折节点；有则直接列出 `[mm:ss]` 节点，无则写「无明显关键节点」。',
-  '- **争议内容**：明确指出有无争议观点、以偏概全、引战表达或弹幕分歧点（附 `[mm:ss]`）；无则写「无明显争议内容」。',
+  '- **关键节点**：明确说明有无核心干货或转折节点；有则直接列出 [mm:ss] 节点，无则写「无明显关键节点」。',
+  '- **争议内容**：明确指出有无争议观点、以偏概全、引战表达或弹幕分歧点（附 [mm:ss]）；无则写「无明显争议内容」。',
   '',
 ].join('\n');
 
@@ -1454,9 +1454,9 @@ function buildSummaryMessages(bundle, config, mode = 'concise') {
       '## 1. 来源卡',
       '简短说明视频标题、UP主、时长、文本来源与可信度（如人工字幕/AI字幕/ASR可能存在专有名词误差）。',
       '## 2. 时间轴',
-      '按原视频推进顺序列出主要段落，每条以 `[mm:ss]` 开头概括本段内容。',
+      '按原视频推进顺序列出主要段落，每条以 [mm:ss] 开头概括本段内容。',
       '## 3. 论据链',
-      '提炼核心观点及对应论据/数据/案例/限定条件，并附 `[mm:ss]` 时间戳。',
+      '提炼核心观点及对应论据/数据/案例/限定条件，并附 [mm:ss] 时间戳。',
       '## 4. 互动场',
       '若提供了弹幕信息，简述观众关注点与高频时段；若无弹幕数据则略过此节。不要把观众反应当作事实证据。',
       '## 5. 洞察层',
@@ -1471,7 +1471,7 @@ function buildSummaryMessages(bundle, config, mode = 'concise') {
       '## 核心主旨',
       '用 1-2 句话概括视频最关键的结论或目标。',
       '## 知识框架与要点',
-      '分主题列出关键概念、步骤、公式或方法，附 `[mm:ss]` 时间戳。',
+      '分主题列出关键概念、步骤、公式或方法，附 [mm:ss] 时间戳。',
       '## 关键案例 / 数据',
       '保留视频中出现的具体数字、对比、工具名和案例。',
       '## 行动建议 / 复习自测',
@@ -1486,9 +1486,9 @@ function buildSummaryMessages(bundle, config, mode = 'concise') {
       '## 一句话总结',
       '直接说清视频的核心结论。',
       '## 核心要点',
-      '按逻辑提炼 4-7 条要点，每条简洁有力并附 `[mm:ss]` 时间戳。',
+      '按逻辑提炼 4-7 条要点，每条简洁有力并附 [mm:ss] 时间戳。',
       '## 章节速览',
-      '按时间顺序列出 3-6 个主要分段（`[mm:ss] 主题：一句话说明`）。',
+      '按时间顺序列出 3-6 个主要分段（[mm:ss] 主题：一句话说明）。',
       sourceType === 'danmaku_only'
         ? '注意：当前仅获取到弹幕，请在开头明确提醒“无字幕，以下仅基于弹幕线索归纳”。'
         : '',
@@ -1521,7 +1521,7 @@ function buildFollowupMessages(bundle, summaryText, history, question) {
   const compact = compactTranscript(segments, { maxChars: 16000 });
   const sections = [
     `你是 B 站视频「${meta.title}」（UP主：${meta.uploader || '未知'}，来源：${getSourceLabel(sourceType)}）的问答助手。`,
-    '请仅基于下方视频正文、弹幕信息和已有总结回答用户提问，引用关键时间点时使用 `[mm:ss]` 格式；如果视频未提及，请直接说明“视频中未提及”。',
+    '请仅基于下方视频正文、弹幕信息和已有总结回答用户提问，引用关键时间点时使用 [mm:ss] 格式；如果视频未提及，请直接说明“视频中未提及”。',
   ];
 
   if (summaryText && String(summaryText).trim()) {
@@ -1841,24 +1841,48 @@ function parseTimestampToSeconds(label) {
   return null;
 }
 
+function makeTsButton(ts) {
+  const sec = parseTimestampToSeconds(ts);
+  if (sec === null) return ts;
+  return `<button type="button" class="bs-ts" data-sec="${sec}" title="跳转到 ${ts}">${ts}</button>`;
+}
+
 function linkifyTimestamps(escapedText) {
-  // Match [mm:ss] or [h:mm:ss] (including fullwidth brackets ［01:23］)
-  return escapedText.replace(
-    /[\[［](\d{1,2}:\d{2}(?::\d{2})?)[\]］]/g,
-    (full, ts) => {
-      const sec = parseTimestampToSeconds(ts);
-      if (sec === null) return full;
-      return `<button type="button" class="bs-ts" data-sec="${sec}" title="跳转到 ${ts}">${ts}</button>`;
-    }
+  // Match bracketed ranges [00:00-00:30] / ［00:00 - 00:30］ first
+  let out = escapedText.replace(
+    /[\[［](\d{1,2}:\d{2}(?::\d{2})?)\s*[-~—–到至]\s*(\d{1,2}:\d{2}(?::\d{2})?)[\]］]/g,
+    (_, startTs, endTs) => `${makeTsButton(startTs)}-${makeTsButton(endTs)}`
   );
+  // Match single [mm:ss] or [h:mm:ss] (including fullwidth brackets ［01:23］)
+  out = out.replace(
+    /[\[［](\d{1,2}:\d{2}(?::\d{2})?)[\]］]/g,
+    (_, ts) => makeTsButton(ts)
+  );
+  return out;
 }
 
 function renderInline(raw) {
-  // Protect inline code spans first
+  // Protect inline code spans, while unwrapping backticked timestamps like `[00:37]` or `[00:00]-[00:30]`
   const codes = [];
   let text = escapeHtml(raw).replace(/`([^`\n]+)`/g, (_, code) => {
+    const trimmed = code.trim();
+    // Sole timestamp inside backticks: `00:37`, `[00:37]`, `［1:02:03］`
+    const singleTs = trimmed.match(/^[\[［]?(\d{1,2}:\d{2}(?::\d{2})?)[\]］]?$/);
+    if (singleTs) {
+      return makeTsButton(singleTs[1]);
+    }
+    // Sole timestamp range inside backticks: `00:00-00:30`, `[00:00]-[00:30]`, `[00:00-00:30]`
+    const rangeTs = trimmed.match(
+      /^[\[［]?(\d{1,2}:\d{2}(?::\d{2})?)[\]］]?\s*[-~—–到至]\s*[\[［]?(\d{1,2}:\d{2}(?::\d{2})?)[\]］]?$/
+    );
+    if (rangeTs) {
+      return `${makeTsButton(rangeTs[1])}-${makeTsButton(rangeTs[2])}`;
+    }
+
+    // If a code span contains bracketed timestamps (e.g. `[00:37] 主题`), keep them clickable inside
+    const inner = linkifyTimestamps(code);
     const idx = codes.length;
-    codes.push(`<code>${code}</code>`);
+    codes.push(`<code>${inner}</code>`);
     return `\u0000CODE${idx}\u0000`;
   });
 
@@ -2013,16 +2037,17 @@ function renderMarkdown(markdownText) {
 
 function seekBilibiliVideo(seconds) {
   const sec = Math.max(0, Number(seconds) || 0);
-  const video = document.querySelector('.bpx-player-video-wrap video, video');
+  const video = document.querySelector('.bpx-player-video-wrap video, .bpx-player-video-wrap bwp-video, video, bwp-video');
   if (video) {
     video.currentTime = sec;
-    if (video.paused) {
+    if (video.paused && typeof video.play === 'function') {
       video.play().catch(() => {});
     }
     return true;
   }
-  if (typeof window.player?.seek === 'function') {
-    window.player.seek(sec);
+  const pageWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+  if (typeof pageWin.player?.seek === 'function') {
+    pageWin.player.seek(sec);
     return true;
   }
   return false;

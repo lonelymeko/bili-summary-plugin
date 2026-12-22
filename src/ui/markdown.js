@@ -24,24 +24,48 @@ export function parseTimestampToSeconds(label) {
   return null;
 }
 
+function makeTsButton(ts) {
+  const sec = parseTimestampToSeconds(ts);
+  if (sec === null) return ts;
+  return `<button type="button" class="bs-ts" data-sec="${sec}" title="跳转到 ${ts}">${ts}</button>`;
+}
+
 function linkifyTimestamps(escapedText) {
-  // Match [mm:ss] or [h:mm:ss] (including fullwidth brackets ［01:23］)
-  return escapedText.replace(
-    /[\[［](\d{1,2}:\d{2}(?::\d{2})?)[\]］]/g,
-    (full, ts) => {
-      const sec = parseTimestampToSeconds(ts);
-      if (sec === null) return full;
-      return `<button type="button" class="bs-ts" data-sec="${sec}" title="跳转到 ${ts}">${ts}</button>`;
-    }
+  // Match bracketed ranges [00:00-00:30] / ［00:00 - 00:30］ first
+  let out = escapedText.replace(
+    /[\[［](\d{1,2}:\d{2}(?::\d{2})?)\s*[-~—–到至]\s*(\d{1,2}:\d{2}(?::\d{2})?)[\]］]/g,
+    (_, startTs, endTs) => `${makeTsButton(startTs)}-${makeTsButton(endTs)}`
   );
+  // Match single [mm:ss] or [h:mm:ss] (including fullwidth brackets ［01:23］)
+  out = out.replace(
+    /[\[［](\d{1,2}:\d{2}(?::\d{2})?)[\]］]/g,
+    (_, ts) => makeTsButton(ts)
+  );
+  return out;
 }
 
 function renderInline(raw) {
-  // Protect inline code spans first
+  // Protect inline code spans, while unwrapping backticked timestamps like `[00:37]` or `[00:00]-[00:30]`
   const codes = [];
   let text = escapeHtml(raw).replace(/`([^`\n]+)`/g, (_, code) => {
+    const trimmed = code.trim();
+    // Sole timestamp inside backticks: `00:37`, `[00:37]`, `［1:02:03］`
+    const singleTs = trimmed.match(/^[\[［]?(\d{1,2}:\d{2}(?::\d{2})?)[\]］]?$/);
+    if (singleTs) {
+      return makeTsButton(singleTs[1]);
+    }
+    // Sole timestamp range inside backticks: `00:00-00:30`, `[00:00]-[00:30]`, `[00:00-00:30]`
+    const rangeTs = trimmed.match(
+      /^[\[［]?(\d{1,2}:\d{2}(?::\d{2})?)[\]］]?\s*[-~—–到至]\s*[\[［]?(\d{1,2}:\d{2}(?::\d{2})?)[\]］]?$/
+    );
+    if (rangeTs) {
+      return `${makeTsButton(rangeTs[1])}-${makeTsButton(rangeTs[2])}`;
+    }
+
+    // If a code span contains bracketed timestamps (e.g. `[00:37] 主题`), keep them clickable inside
+    const inner = linkifyTimestamps(code);
     const idx = codes.length;
-    codes.push(`<code>${code}</code>`);
+    codes.push(`<code>${inner}</code>`);
     return `\u0000CODE${idx}\u0000`;
   });
 

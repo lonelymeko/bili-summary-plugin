@@ -40,16 +40,17 @@ import { renderMarkdown, escapeHtml } from './markdown.js';
 
 function seekBilibiliVideo(seconds) {
   const sec = Math.max(0, Number(seconds) || 0);
-  const video = document.querySelector('.bpx-player-video-wrap video, video');
+  const video = document.querySelector('.bpx-player-video-wrap video, .bpx-player-video-wrap bwp-video, video, bwp-video');
   if (video) {
     video.currentTime = sec;
-    if (video.paused) {
+    if (video.paused && typeof video.play === 'function') {
       video.play().catch(() => {});
     }
     return true;
   }
-  if (typeof window.player?.seek === 'function') {
-    window.player.seek(sec);
+  const pageWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+  if (typeof pageWin.player?.seek === 'function') {
+    pageWin.player.seek(sec);
     return true;
   }
   return false;
